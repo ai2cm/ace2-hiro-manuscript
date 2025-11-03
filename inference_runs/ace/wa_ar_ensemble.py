@@ -45,7 +45,7 @@ BASE_CONFIG = {
         },
         "num_data_workers": 4,
         "start_indices": {
-            "list": [  # 10 member ensemble
+            "times": [  # 10 member ensemble
                 "2023-02-06T06:00:00",
                 "2023-02-06T06:00:00",
                 "2023-02-06T06:00:00",
@@ -74,7 +74,7 @@ EXPERIMENT_OVERLAYS = {
             },
             "num_data_workers": 4,
             "start_indices": {
-                "list": [  # 10 member ensemble
+                "times": [  # 10 member ensemble
                     "2023-02-06T00:00:00",
                     "2023-02-06T00:00:00",
                     "2023-02-06T00:00:00",
@@ -98,7 +98,7 @@ EXPERIMENT_OVERLAYS = {
             },
             "num_data_workers": 4,
             "start_indices": {
-                "list": [  # 10 member ensemble
+                "times": [  # 10 member ensemble
                     "2023-02-05T18:00:00",
                     "2023-02-05T18:00:00",
                     "2023-02-05T18:00:00",
