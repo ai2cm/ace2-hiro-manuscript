@@ -1,13 +1,4 @@
-# /// script
-# requires-python = "==3.11"
-# dependencies = [
-#   "beaker-py==2.5.0",
-#   "dacite==1.8.0",
-#   "fme==2025.10.0"
-# ]
-# ///
-
-# write a script to submit an ensemble inference run for ACE WA AR model
+# submit ensemble inference runs for timesteps around the WA AR event of Feb 2023
 
 import os
 import tempfile
