@@ -23,8 +23,15 @@ BASE_CONFIG = {
     "n_forward_steps": 60,
     "data_writer": {
         "save_monthly_files": False,
-        "save_prediction_files": True,
-        "names": ["PRATEsfc", "UGRD10m", "VGRD10m", "TMP2m"],
+        "save_prediction_files": False,
+        "files": [
+            {
+                "label": "output_6hourly",
+                "format": {"name": "zarr"},
+                "names": ["PRATEsfc", "UGRD10m", "VGRD10m", "TMP2m"],
+                "separate_ensemble_members": True,
+            },
+        ],
     },
     "experiment_dir": "/output",
     "forward_steps_in_memory": 4,
@@ -55,8 +62,8 @@ BASE_CONFIG = {
 
 # experiments defined by overlays which will overwrite the keys of the base config
 EXPERIMENT_OVERLAYS = {
-    "ace-ar-2023-02-06T06Z": {},
-    "ace-ar-2023-02-06T00Z": {
+    "ace-ar2-2023-02-06T06Z": {},
+    "ace-ar2-2023-02-06T00Z": {
         "loader": {
             "dataset": {
                 "data_path": "gs://vcm-ml-intermediate",
@@ -80,7 +87,7 @@ EXPERIMENT_OVERLAYS = {
             },
         },
     },
-    "ace-ar-2023-02-05T18Z": {
+    "ace-ar2-2023-02-05T18Z": {
         "loader": {
             "dataset": {
                 "data_path": "gs://vcm-ml-intermediate",
