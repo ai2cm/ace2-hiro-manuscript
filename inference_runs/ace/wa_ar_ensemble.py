@@ -34,7 +34,7 @@ BASE_CONFIG = {
         ],
     },
     "experiment_dir": "/output",
-    "forward_steps_in_memory": 4,
+    "forward_steps_in_memory": 12,
     "loader": {
         "dataset": {
             "data_path": "gs://vcm-ml-intermediate",
