@@ -1,7 +1,5 @@
 
-experiment_dir: /results
-nonuploaded_output_dir: /climate-default/2025-12-01-downscaling-ace-6hr-events/downscaled-outputs/EVENT_NAME/icXXXX
-#nonuploaded_output_dir: /climate-default/home/annak/2025-12-01-downscaling-ace-6hr-events/EVENT_NAME/icXXXX
+experiment_dir: /climate-default/2025-12-01-downscaling-ace-6hr-events/downscaled-outputs/EVENT_NAME/icXXXX
 n_samples: 2
 patch:
   divide_generation: true

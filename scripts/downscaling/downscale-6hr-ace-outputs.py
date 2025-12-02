@@ -101,7 +101,7 @@ def write_config_dataset(config: Dict[str, Any]):
 
 def update_config_fields(config, ic: int, event_name: str):
     _config = copy.deepcopy(config)
-    _config["nonuploaded_output_dir"] = _config["nonuploaded_output_dir"].replace(
+    _config["experiment_dir"] = _config["experiment_dir"].replace(
         "EVENT_NAME", event_name,
     ).replace("icXXXX", f"ic{str(ic).zfill(4)}")
     _config["data"]["coarse"][0]["data_path"] = _config["data"]["coarse"][0]["data_path"].replace(
