@@ -1,3 +1,5 @@
 notebooks/results_downloads
 **/.ipynb_checkpoints/
 __pycache__/
+scratch/
+.vscode/
