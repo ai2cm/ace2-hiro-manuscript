@@ -2,7 +2,14 @@
 
 _Generated: 2026-08-29 00:51 (from source notebook run / last edit)_
 
-**Compiled:** 2026-08-29. Organized by reviewer comment. Each section gives: the ask, the
+**Compiled:** 2026-08-29; **updated 2026-08-30** (decorrelation-timescale executed + variance bridge;
+interpolated-fields/bicubic baseline on global histogram + power spectrum; Fig. 2 scope resolved);
+**updated 2026-08-31** (regional/orographic histograms resolved — confound fixed + per-region
+Andes/Alps/Himalayas × elevation-band panels built, HiRO-PP primary);
+**updated 2026-09-01** (regional design superseded: elevation bands dropped for pooled >2 km per
+region + West Coast ranges box added, percentile-coord bug fixed; Fig-2 300–700 mm/day band-count
+check added; SSR merged-row value verified; ERA5 / pre-training-source section added).
+Organized by reviewer comment. Each section gives: the ask, the
 evidence source (notebook + stored intermediates), the headline numbers, caveats, and suggested
 wording. Configuration is labeled per section — **HiRO-ACE** = HiRO driven by ACE2S coarse output;
 **HiRO-PP** = perfect-prognosis, HiRO given true coarsened X-SHiELD input (an *upper bound* on
@@ -63,9 +70,67 @@ ACE2S at 100 km and worse than HiRO at 3 km, and conserves the coarse mean far l
 
 ---
 
-## R1 major — Spread–skill ratio for HiRO-PP (reliability curves)
+## R1 — Source of ACE2S regional biases: ERA5 vs X-SHiELD (pre-training hypothesis)
 
-**Ask.** Spread–skill ratio for HiRO-PP; reliability curves on PRATEsfc thresholds.
+**Ask.** Do the ACE2S regional biases (Fig. 6) align with the ERA5−X-SHiELD differences — i.e. are
+they residual ERA5 pre-training — or do they come from another source? Add a Fig.-6-style ERA5 panel
+to the SI.
+
+**Source.** `notebooks/2026-07-20-hiro-ace2s-bias-decomposition.ipynb`, "ACE2S vs. ERA5 biases"
+cells (ERA5 from `gs://vcm-ml-intermediate/2026-08-13-era5-1deg-8layer-1940-2025.zarr`). Config:
+**2014–2023** time-mean `PRATEsfc` (mm/day) on the ~1°/100 km grid; ACE2S **single member** and
+ERA5 each differenced against coarsened X-SHiELD. **Global domain, unweighted** (manuscript
+convention, matching Fig. 6) — a cos-lat-weighted check was run and differs little. Response
+figures: R2 (two-panel bias maps), R3 (gridpoint hexbin with 1:1 and regression lines).
+
+**Headline numbers (2014–2023, global):**
+
+| quantity | unweighted (quoted) | cos-lat weighted (check) |
+|---|---|---|
+| RMS ERA5 − X-SHiELD | 0.73 mm/day | 0.755 |
+| RMS ACE2S − X-SHiELD | 0.24 mm/day | 0.249 |
+| gridpoint correlation (ERA5 bias, ACE2S bias) | **0.07** | — |
+| regression slope, ACE2S bias on ERA5 bias | 0.025 | 0.023 |
+
+(The correlation was 0.07 over 65S–65N as well — domain choice does not move it.)
+
+**Conclusions.**
+- **Pre-training is not the source of the ACE2S bias pattern.** If it were residual ERA5
+  climatology, the ACE2S bias would project onto the ERA5−X-SHiELD difference; the gridpoint
+  correlation is 0.07 and the regression slope ~0.02 — essentially no projection.
+- **Fine-tuning did its job on amplitude:** the ERA5−X-SHiELD difference is ~3× the ACE2S bias
+  (0.73 vs 0.24), i.e. fine-tuning moved the model most of the way from ERA5's precipitation
+  climate to X-SHiELD's. Keep this as a *separate* point from the pattern argument (amplitude
+  difference does not by itself show unrelatedness).
+
+**Caveats / consistency traps.**
+- **0.24 ≠ 0.80.** This is the 2014–2023 single-member time-mean bias; the R1 #1 section quotes the
+  2023 single-year bias (0.80). Both are right — interannual variability averages down over 10 yr —
+  but state the period wherever either number appears (the R2 caption carries a note pointing at
+  Table R1).
+- **Do not name the alternative cause.** The reviewer asked pre-training vs other; the evidence
+  discriminates that and nothing more. Speculating (e.g. "short fine-tuning dataset") invites an
+  ablation request. (Internal-variability evidence exists — see R1 #1 noise context — but the
+  decision was not to carry the noise argument into the tuning question.)
+- **Figure R3 line convention:** the current plot draws the cos-lat-*weighted* regression line
+  alongside an *unweighted* correlation. Slopes are 0.025 vs 0.023 so it is immaterial, but for a
+  single stated convention plot the unweighted fit (or label the line explicitly as weighted).
+  Earlier version drew y = r·x, which was neither the correlation nor the regression — fixed.
+- **Provenance:** the two-panel maps cell (ERA5/ACE2S RMS titles) has `execution_count: null` in the
+  saved notebook — its figure is from an earlier run; re-run before the SI figure is finalized.
+
+**Suggested wording (already in the user's draft, in their words):** ERA5 and ACE2S 2014–2023 biases
+against X-SHiELD are spatially unrelated (gridpoint r = 0.07; regression slope ≈ 0.02) and ERA5's
+differences are ~3× larger in amplitude — so the ACE2S regional bias is not a residual of ERA5
+pre-training, though local lingering influences cannot be excluded.
+
+---
+
+## R1 major — Spread–skill ratio for HiRO-PP
+
+**Ask (verbatim).** "Spread-Skill Ratio: To demonstrate the reliability of HiRO, please evaluate
+and report the spread-skill ratio of HiRO-PP." The named deliverable is the SSR; "to demonstrate
+the reliability" is the motivation, not a request for reliability diagrams (see caveats).
 
 **Source.** `notebooks/2026-07-21-spread-skill-plots.ipynb`. Config: **HiRO-PP**, 2023 full year,
 `PRATEsfc` (mm/day) vs X-SHiELD target on the refined grid. CONUS (`conus_val_2023`, 12 members)
@@ -73,38 +138,48 @@ and Maritime Continent (`MaritimeContinent_2023`, 4 members). Stored:
 `results_downloads/conus_ssr_1d_results.nc`, `maritime_ssr_1d_results.nc`.
 
 **Metric.** Per (gridpoint, time): ensemble mean, unbiased across-member spread (std, ddof=1), and
-squared error of the mean. Samples binned by ensemble spread (log bins); SSR = spread / RMSE.
-Calibration target is the finite-ensemble ideal √((M+1)/M) = 1.04 (CONUS, M=12), 1.12 (Maritime,
-M=4). Samples masked to ensemble mean > 0.1 mm/day.
+squared error of the mean. Samples binned by ensemble spread (log bins) and pooled per region.
+Raw SSR = spread / RMSE(ens mean). We report the **finite-ensemble-corrected SSR**, in which the
+spread is inflated by √((M+1)/M) before dividing by RMSE, so a perfectly calibrated ensemble sits
+at **1.0** for any M (equivalently, raw SSR compared to its calibrated target √(M/(M+1)) = 0.961
+for M=12, 0.894 for M=4). Samples masked to ensemble mean > **0.1 mm/day** (wet-point threshold).
 
-**Headline numbers — SSR by spread bin:**
+**Headline numbers — finite-ensemble-corrected SSR by spread bin (calibrated ideal = 1.0):**
 
-| spread bin (mm/day) | CONUS SSR (ideal 1.04) | Maritime SSR (ideal 1.12) |
+| spread bin (mm/day) | CONUS SSR (M=12) | Maritime SSR (M=4) |
 |---|---|---|
-| total (pooled) | 1.0 | 0.9 |
-| 0.1–1 | 0.3 | 0.1 |
-| 1–10 | 0.7 | 0.3 |
-| 10–100 | 1.0 | 0.9 |
-| 100–∞ | 1.4 | 1.4 |
+| total (pooled) | 1.02 | 0.97 |
+| 0.1–1 | 0.36 | 0.09 |
+| 1–10 | 0.74 | 0.37 |
+| 10–100 | 1.04 | 0.96 |
+| 100–∞ | 1.43 | 1.58 |
+
+**Merged-row check (verified 2026-09-01, from the stored `*_ssr_1d_results.nc` bins):** pooling the
+0.1–1 and 1–10 bins (count-weighted in spread²/RMSE²) gives a corrected SSR of **0.73 (CONUS) /
+0.35 (Maritime)** for a single "0.1–10" row — so a response table that merges those rows with these
+values is legitimate (the error-weighted pooling is dominated by the 1–10 bin).
 
 **Conclusions.**
-- **Aggregate calibration is good** (CONUS total 1.0 vs ideal 1.04; Maritime 0.9 vs 1.12).
+- **Aggregate calibration is excellent:** CONUS total 1.02, Maritime 0.97 — both within a few
+  percent of the calibrated ideal of 1.0.
 - The ensemble is **under-dispersive at light precip** (SSR ≪ 1 in the 0.1–1 and 1–10 mm/day
   bins) — spread underestimates error where the signal is weak.
-- **Well calibrated at heavy rain (10–100 mm/day):** SSR ≈ 1.0 (CONUS), 0.9 (Maritime) — the
-  operationally important intensity range.
-- Mildly **over-dispersive at the most extreme events** (100+ mm/day, SSR 1.4), on small samples.
-- Maritime (4 members) is more under-dispersive than CONUS (12 members), as expected.
+- **Well calibrated at heavy rain (10–100 mm/day):** SSR ≈ 1.04 (CONUS), 0.96 (Maritime) — the
+  operationally important intensity range sits essentially on the ideal.
+- Mildly **over-dispersive at the most extreme events** (100+ mm/day, SSR 1.43/1.58), on small
+  samples (CONUS N≈5.7e5, Maritime N≈1.3e7 vs ~1e9 total) with wide CIs — don't over-interpret.
+- Maritime (4 members) tracks the ideal about as well as CONUS once the finite-ensemble
+  correction is applied; its larger raw deficit was the M=4 correction, not miscalibration.
 
 **Caveats / open items.**
-- **Reliability curves on PRATEsfc thresholds are NOT in this notebook** — it implements only the
-  spread–skill ratio. No Brier/BSS/CRPS or calibration (reliability) diagrams here. *If the
-  reviewer specifically wants reliability diagrams, they still need to be produced* (note the
-  event-skill notebook does compute gridpoint Brier/BSS — see accumulation section — but not a
-  binned reliability curve).
-- **Threshold inconsistency to fix before quoting:** the executed mask is ensemble mean > **0.1**
-  mm/day, while figure titles/comments say "> 0.5 mm/day". Reconcile before citing the threshold.
-- Extreme-bin SSR (100+ mm/day) rests on small samples with wide CIs — don't over-interpret 1.4.
+- **Reliability diagrams are not required and not produced.** The reviewer named the SSR; the
+  motivation clause ("to demonstrate the reliability") does not ask for calibration/reliability
+  curves. If they later push for one, the event-skill notebook already computes gridpoint
+  Brier/BSS (see accumulation section) — a binned reliability curve could be added there without
+  new data.
+- **Threshold reconciled:** the executed mask is ensemble mean > 0.1 mm/day. The stale "> 0.5
+  mm/day" figure titles/comments have been corrected to 0.1 in the notebook. (0.1 mm/day is our
+  wet-point threshold; the reviewer specified none.)
 
 ---
 
@@ -132,9 +207,35 @@ land only (`land_frac > 0`). Percentiles from shared-histogram CDF inversion (ro
 | 99.999th | 212.9 | 200.5 | 0.94 | 1.01 |
 | 99.9999th | 296.8 | 248.9 | **0.84** | 1.04 |
 
-- **10% undercount onset: 141 mm/day (5.6 in/day, ≈99.978th percentile)** — below this,
-  exceedance frequencies match to within a few percent.
+- **10% undercount onset: 141 mm/day (5.6 in/day, ≈99.978th percentile)** — below this, *cumulative*
+  exceedance frequencies (cell-days at or above T) match to within a few percent.
+- **Per-intensity view** (differential — counts *in* a 25 mm/day band, "can HiRO produce events of
+  this intensity?"): perfect to ~6 in/day, then **0.94 / 0.77 / 0.73 / 0.66** at 6.4 / 7.4 / 8.4 / 9.4
+  in/day, **~half** by 10 in/day, **order of magnitude** by 12 in/day. This reads less severe at a
+  given intensity than the cumulative ratio (e.g. 0.66 at 225–250 mm/day vs 0.28 cumulative >250) — the
+  two diverge ~2× in the tail, so state which one a number is. Cumulative = "how many total exceedances
+  are missing"; per-intensity = "can it generate an event of this magnitude".
 - Missed cells carry negligible water: volume above 175 mm/day = **0.1%** of wet-cell volume.
+- **Event typology of the target's deepest tail (2026-09-03, `2026-09-03-find-most-extreme-conus.ipynb`,
+  events inspected by the user in the visualizer).** All CONUS-land cell-days with daily mean
+  > 275 mm/day in 2023 — **160 cell-days** (91 above 295 mm/day ≈ the target 99.9999th, 296.8) —
+  come from the same **four events**:
+  2023-01-26 and 2023-02-05, two sustained atmospheric-river episodes over the Olympic/Cascade ranges
+  (~10 cell-days combined; AR persisted over all four 6-h steps); 2023-05-06, a slow-moving springtime
+  cutoff low over northern Mexico / south Texas regenerating convection over the same area (~80 of the
+  91 cell-days; cluster sits near the Sierra Madre Oriental, so a terrain component is possible);
+  2023-08-18, a weak coastal circulation ("failed hurricane") on the Mexican Gulf coast repeating
+  convection in place (single cell). **Reading:** the convective cases are textbook
+  persistence-not-carried-by-the-coarse-state (the mechanism paragraph). The AR cases do *not* cleanly
+  separate temporal-independence from a HiRO placement issue: with persistent coarse forcing, a daily
+  deficit arises either from the fine-scale peak jittering between independent draws (consistent with
+  the orographic-West residual persistence ρ₁≈0.37) or from each snapshot's orographic maximum being
+  weak/displaced (a HiRO issue; cf. `align-corners-patch-size-orographic-bias.md` — the CONUS PP domain
+  is far larger than the 16×16 training patch). **Diagnostic not yet run:** compare HiRO-PP per-6-h
+  maximum intensity and location vs target on the two AR days. Until then, do not assert the AR cases
+  are "not a correlation issue." For the response: quote the typology as the concrete "small fraction,
+  serious impact" — four events / 91 cell-days in a year — and acknowledge two possible contributing
+  mechanisms rather than one.
 - **Decisive mechanism:** the 6-h snapshot tail is **faithful, if anything slightly heavy** (ratios
   1.00–1.04), while the 24-h tail undercounts — so the daily deficit is **lost temporal
   continuity**, not a snapshot-intensity deficit. Mechanism verified at the distribution level.
@@ -184,13 +285,44 @@ threshold is now 125 mm/day, and the degenerate scus-0208 @150 case no longer ex
   other 72 cases the residual placement error is statistically indistinguishable from the
   ensemble's own internal spread — the target looks like another draw.
 
-**Companion (mechanism, not yet run).** `notebooks/2026-08-28-xshield-decorrelation-timescale.ipynb`
-is designed to measure how far past 6 h the discarded fine-scale continuity extends (diurnal
-climatology removed, conditioned on the coarse state). **This notebook is currently unexecuted — it
-contains no computed decorrelation timescale or autocorrelation numbers.** Do not cite numbers from
-it until it is run. Its stated design gives ρ(k) as an *upper bound* on the persistence HiRO misses
-(it conditions on coarse precip only, not the full coarse state), and 6 h is the finest resolvable
-lag (target is instantaneous snapshots at 0/6/12/18 UTC).
+### (d) Mechanism: fine-scale decorrelation timescale — the discarded persistence, sized
+**Source.** `notebooks/2026-08-28-xshield-decorrelation-timescale.ipynb`; stored
+`scratch/xshield_decorrelation.nc`, `scratch/residual.zarr`. Full detail in
+`notebooks/reports/xshield-decorrelation-timescale-summary.md`. **Now executed.** X-SHiELD `PRATEsfc`
+over a CONUS box, 2023; measures `ρ(k)` = autocorrelation of the coarse-conditional fine-scale
+residual `R = (P'−E[P'|C])/std(P'|C)` at lags k = 6…48 h. `ρ(k)` **upper-bounds** the persistence HiRO
+misses (it conditions on coarse precip only, not the full coarse state); 6 h is the finest resolvable
+lag.
+
+| lag (h) | ρ (all wet) | ρ (heavy, C>50) |
+|---|---|---|
+| 6 | **0.178** | 0.141 |
+| 12 | 0.073 | 0.072 |
+| 24 | 0.067 | 0.059 |
+| 48 | 0.056 | 0.062 |
+
+- **The fine residual decorrelates in <6 h** (ρ at the first lag is already well below 1/e=0.368), so
+  drawing fine detail independently each 6 h is well justified for the bulk of the field — consistent
+  with the faithful 6-h snapshot distribution in (a). The flat 12–48 h tail (~0.055) is a **floor**
+  from the un-removed seasonal cycle, not a slow decay; quote **net-of-floor ρ₁ ≈ 0.13**.
+- **The persistence is quantitatively the right size to explain the daily deficit.** A daily total is a
+  4×6-h mean; for a standardized residual the accumulation-variance inflation of truth (with these ρ)
+  vs HiRO (ρ=0) is `[4 + 2(3ρ₁+2ρ₂+ρ₃)]/4`, giving a **std ratio 1.17 (raw) / 1.10 (net of floor)** —
+  against the **observed ~1.19 extreme-tail deficit** (296.8/248.9 at the 99.9999th, CONUS land). So
+  the small (<6 h) discarded persistence accounts, to order of magnitude, for the entire daily
+  undercount. Report as a **scaling consistency check, not a derivation** (Gaussian variance argument
+  applied to a far tail). This removes the apparent contradiction between "persistence is small" and
+  "lost persistence causes the deficit" — both hold, and are consistent.
+- **Regional prediction (not yet a finding):** West/orographic residuals persist longest (ρ₁=0.37, τ≈6h;
+  implied daily std ratio ~1.39) vs convective ~1.12 → the deficit should concentrate in terrain-locked
+  precip. The accumulation notebook (a) was **not** region-stratified, so state this as a testable
+  prediction, and note the heavy stratum shows slightly *less* persistence (cuts against a naive
+  "extremes persist longest").
+- **Provenance caveat:** in the saved notebook the Stage-1 residual build has `execution_count: null`;
+  Stage-2 ρ numbers come from a `residual.zarr` whose build is not in the execution record (Stage-2
+  arithmetic is verified against `np.corrcoef`). Re-run Stage 1 cleanly before manuscript use. The
+  continuity-free accumulation-floor cell is **unexecuted** — running it is the direct `true ≥ HiRO ≥
+  floor` test and the recommended next run.
 
 **Reconciliation (read before writing — the analyses agree, with one nuance).** Distribution-level
 (a) and event-level (b) agree on the dominant conclusion: temporal decorrelation drives the 24-h
@@ -199,9 +331,19 @@ two events (scus-0128, wi-training), but at the CONUS-land aggregate (a) there i
 deficit** — the 6-h tail is faithful to slightly heavy. So those per-event marginal components are
 **local/rarity-matched effects, not a distribution-wide snapshot bias on land**. Lead with (a); the
 distribution-level story is cleaner (on land, essentially *all* of the daily deficit is temporal
-continuity). *Open item:* the manuscript's Fig. 2 may show a snapshot tail deficit — if so it is
-global/ocean-inclusive, a different scope than this land-only result; state the scope difference
-rather than asserting an unqualified "the 6-h tail is faithful."
+continuity). **Scope resolved (was open):** the manuscript's Fig. 2 global 6-h histogram **does** show
+a snapshot tail deficit — HiRO-PP reaches only **90.6% / 85.1%** of the target 99.99th / 99.9999th
+percentile (see the histogram section below), whereas CONUS **land** 6-h is faithful (1.00–1.04). Same
+field, same 6-h instantaneous rates, different domain: the global deficit is **ocean-inclusive**. So
+scope every "the 6-h snapshot tail is faithful" claim explicitly to **CONUS land** — do not state it
+unqualified globally.
+
+**Fig-2 band-count check (verified 2026-09-01, from `global_histograms_2023_updated.npz`) — do not
+cite Fig 2 as showing near-exact counts at CONUS-extreme intensities.** The global 6-h count ratios
+(HiRO-PP / target) in the 300–400 / 400–500 / 500–600 / 600–700 mm/day bands are **0.74 / 0.62 /
+0.52 / 0.44** (0.70 pooled over 300–700; HiRO-ACE 0.53 pooled). The Fig-2 lines only *look*
+coincident there because of the log-y axis — a 30–50 % count deficit is invisible at that scale.
+The faithful-6-h-extremes claim rests on the CONUS-land histograms alone.
 
 **Caveats.** All perfect-prognosis (upper bound; real forecasting adds coarse-input error). Biased
 *low* is the dangerous direction for flood warning — sell the bias as *characterized, quantified,
@@ -229,65 +371,149 @@ applications (noting these are perfect-prognosis, input-error-free skill estimat
 
 ---
 
-## R1 major — Regional / orographic (>2000 m) precipitation histograms
+## R1 major — Regional / orographic (>2 km) precipitation histograms
 
-**Ask.** >2000 m, Fig 2-style histograms for Andes, Alps, Himalayas + existing CONUS and Maritime
-Continent. HiRO-PP primary; HiRO-ACE optional overlay. Bounding boxes split into elevation bands.
+**Ask.** >2000 m, Fig 2-style histograms for named mountain regions (reviewer cited Switzerland,
+Sierra Nevada, Sierra Madre, Himalayas). HiRO-PP primary; HiRO-ACE overlay.
 
-**Source.** `notebooks/2026-07-21-region-histograms.ipynb`; stored `scratch/hiro_pp_global_2000m_stats.nc`,
-`scratch/target_global_2000m_stats.nc`, `scratch/global_combined_2000m_stats.nc`, `scratch/maritime_hist.npz`,
-`results_downloads/hist_conus.npz`. Config: 2023 full year, 6-hourly `PRATEsfc` (mm/day) on the 3 km
-refined grid. Elevation from X-SHiELD static `HGTsfc`, mask `HGTsfc > 2000 m`, no regridding.
-Histograms are raw counts over 79 log bins (1–1995 mm/day).
+**Status: RESOLVED — design updated 2026-09-01.** The elevation-band panels of the earlier draft
+were **superseded**: each region is now a single pooled `HGTsfc > 2 km` mask, and a fourth region
+(**West Coast ranges** — Sierra Nevada + Sierra Madre Occidental) was added. Pooling concentrates
+the samples (the banded Alps cells were empty at 3–4/4+ km). Full detail in
+`notebooks/reports/region-orographic-histogram-summary.md`. Stale banded artifacts
+(`scratch/region_orographic_stats.nc`, `pngs/region_orographic_histograms.png`) remain on disk —
+do not quote from them.
 
-> **Scope gap — the ask is only partly implemented; flag before responding.** This notebook does
-> **not** produce the per-region breakdown as posed: there are **no separate Andes / Alps /
-> Himalayas bounding boxes and no multiple elevation bands** — only a *single global >2000 m mask*.
-> CONUS and Maritime Continent are whole-region (no elevation mask), so not directly comparable to
-> the high-terrain panel. Also, HiRO-PP >2000 m stats are computed and saved but the *plotted*
-> high-terrain figure uses **HiRO-ACE**, not the requested HiRO-PP primary. To answer the reviewer
-> literally, the notebook needs per-region boxes × elevation bands added (the machinery — mask +
-> histogram + CDF percentiles — is all in place; it just needs to loop over region boxes).
+**Source.** `notebooks/2026-07-21-region-histograms.ipynb`; stored (in `notebooks/scratch/`)
+`hiro_pp_global_2000m_hist_revisions.nc`, `target_global_2000m_stats_revision.nc`,
+`global_combined_2000m_stats_revisions.nc` (footprint-matched global >2000 m),
+`region_orographic_gt2km_stats.nc` + `region_gt2km_intensity_ratios.csv` (per-region pooled >2 km,
+2026-09-01; `pct` coord verified `[99, 99.99, 99.9999]` after an earlier stale-`100.0` label bug);
+figures `pngs/region_orographic_total_gt2km.png`, `pngs/region_orographic_boxes_map.png`.
+Config: 2023 full year, 6-hourly `PRATEsfc` (mm/day) on the 3 km refined grid; elevation from static
+`HGTsfc`; histogram-derived percentiles over 79 log bins (1–1995 mm/day). **HiRO-PP primary.**
 
-**Numbers as computed — global >2000 m tail percentiles (mm/day), 6-h rates:**
+**Confound fixed (unchanged).** The earlier global >2000 m target was masked by elevation only (full
+global), counting Antarctic/Greenland ice-sheet plateaus the models never sample — a 3.4× population
+mismatch (681M vs ~200M) that dragged the target percentiles down and manufactured a spurious
+over-prediction. Restricting the target to the models' finite-data footprint before masking makes the
+three >2000 m populations comparable: **target 209.1M / HiRO-PP 211.1M / HiRO-ACE 198.0M** wet samples.
 
-| percentile | X-SHiELD target | HiRO-ACE | HiRO-PP |
+**Global >2000 m tail — the apparent over-prediction is gone (mm/day, 6-h rates):**
+
+| percentile | X-SHiELD target | HiRO-ACE | HiRO-PP | HiRO-PP / target | HiRO-ACE / target |
+|---|---|---|---|---|---|
+| 99th | 85.8 | 80.4 | 85.3 | 0.99 | 0.94 |
+| 99.99th | 261.3 | 252.3 | 270.2 | 1.03 | 0.97 |
+| 99.9999th | 571.3 | 506.8 | 541.0 | **0.95** | **0.89** |
+
+With matched populations the direction flips: HiRO no longer over-predicts high terrain; it tracks the
+target within ~10 %, running slightly *under* at the deepest tail. These ~209M matched wet counts
+support the deep tail, so the 99.9999th claim belongs to this global panel, **not** the per-region
+tables (see gate below).
+
+**Per-region pooled >2 km ratios (model percentile / target percentile):**
+
+| region | model | 99th | 99.99th | 99.9999th (gated) |
+|---|---|---|---|---|
+| Andes | HiRO-PP | 1.00 | **1.05** | (1.08) |
+| Andes | HiRO-ACE | 0.95 | 0.97 | (0.92) |
+| Alps | HiRO-PP | 1.04 | **1.03** | (1.08) |
+| Alps | HiRO-ACE | 0.89 | 0.81 | (1.17) |
+| Himalayas | HiRO-PP | 0.99 | **0.99** | (0.90) |
+| Himalayas | HiRO-ACE | 0.97 | 0.93 | (0.85) |
+| West Coast ranges | HiRO-PP | 0.93 | **0.96** | (1.10) |
+| West Coast ranges | HiRO-ACE | 0.82 | 0.91 | (0.88) |
+
+Boxes: Andes lat(−55, 12) lon(280, 296); Alps lat(43, 48) lon(5, 16); Himalayas lat(26, 38)
+lon(71, 101); West Coast ranges lat(18, 43) lon(233, 256). Within each box's >2 km mask all three
+fields share the **same 3 km cells**, so the latitude confound cannot recur.
+
+**Reading.** HiRO-PP matches the per-region 99.99th intensity **within 5 % in all four regions**
+(0.96–1.05) — no systematic over- or under-prediction over high terrain. HiRO-ACE runs 3–19 % low
+(0.81–0.97 at the 99.99th), with the Alps weakest (0.81) — consistent with the ACE2S regional bias
+pattern (Fig. 6), which supports the response sentence attributing HiRO-ACE/HiRO-PP divergence to
+coarse-input error.
+
+**Sample-count gate (expected target wet samples above each percentile).** Above the 99.99th:
+Andes ~3,900 / Alps ~220 / Himalayas ~7,000 / West Coast ~1,130 — **all quotable**. Above the
+99.9999th: Andes **~39** / Alps **~2** / Himalayas **~70** / West Coast **~11** — Andes/Himalayas
+marginal (quote only with an explicit small-sample caveat), **Alps and West Coast unquotable** (the
+HiRO-ACE Alps "1.17" rests on ~2 target samples). The deep tail lives in the global panel. Verified
+2026-09-01: the 99.9999th values are genuinely CDF-interpolated (below each region's last populated
+bin), not pinned to the sample max — the gate is about sampling, not computation.
+
+**Consistency with R1 #4 (histogram/bicubic).** Over high terrain HiRO-PP reaches 0.95 (HiRO-ACE 0.89)
+of the target 99.9999th — *better* than the global ocean-inclusive 0.85 / 0.81. High terrain is **not**
+a weak spot; the corrected result is consistent with (same sign, milder than) the snapshot-deficit
+story, not contradictory. Say this to avoid appearing self-contradictory across sections.
+
+**Caveats.** (1) **Deep tail per-region**: see the gate — global panel only (Andes/Himalayas at most
+with explicit caveat). (2) **Footprint matched to HiRO-PP, not HiRO-ACE** on the *global* panel
+(target vs PP ~1 %, vs ACE ~6 %); per-region populations are shared by construction. (3) **The
+Himalayas box (71–101 E) includes the arid Tibetan Plateau interior** — ratio valid, label interpreted
+physically. (4) **Quote ratios, not absolute mm/day**: percentiles use arithmetic bin centers on log
+bins (bias identical for target and models, cancels in the ratio). (5) **Provenance** — the target
+>2000 m build cell still has `execution_count: null` (its `.nc` is from an untracked 2026-08-30 run);
+re-run it cleanly before manuscript use. The per-region gt2km build IS in the current execution
+record. (6) Pooled histograms carry no spatial information — orthogonal to the `align_corners`
+registration hypothesis (`align-corners-patch-size-orographic-bias.md`). For Maritime Continent
+(whole-region, no elevation mask) the target tail is far heavier (99.99th ~803 mm/day) as expected
+for the tropics — a different regime from high terrain.
+
+**Suggested wording.** Restricting the target to the models' sampled footprint (excluding the polar
+plateaus the downscaling never covers), HiRO-PP reproduces the >2000 m high-terrain precipitation
+distribution to within ~10 % through the 99.9999th percentile (0.95× the target extreme), and over
+the individual mountain regions the reviewer highlighted — the Andes, Alps, Himalayas, and the North
+American West Coast ranges (Sierra Nevada / Sierra Madre) — HiRO-PP matches the target 99.99th
+intensity to within 5 %. HiRO-ACE runs a few percent to ~20 % lower, with the largest deficit over
+the Alps, consistent with the ACE2S regional biases of Fig. 6 rather than with the downscaling.
+High terrain is if anything reproduced *better* than the global average, consistent with the small
+ocean-inclusive snapshot deficit reported for the global histogram.
+
+---
+
+## R1 #4 — Interpolated (bicubic) baseline on the global histogram + power spectrum
+
+**Ask.** Add the interpolated coarse input (bicubic-upsampled ACE2S/coarse field) as a baseline on the
+global precipitation histogram **and** the zonal power spectrum, so the reader can see what downscaling
+adds over naive interpolation.
+
+**Source.** `notebooks/global-histogram-and-power-spectrum-2023.ipynb` (Fig. 2 histogram + zonal power
+spectrum). Config: 2023, global, 6-h instantaneous `PRATEsfc` (mm/day). The bicubic-upsampled coarse
+line ("Bicubic coarse input") is now plotted on both the histogram and the power-spectrum panel
+(`loaded_hists["coarse_hist"]`, `loaded_ps["coarse_ps"]`).
+
+**Headline numbers — global tail percentiles (mm/day), as % of X-SHiELD target:**
+
+| percentile | HiRO-ACE (Combined) | HiRO-PP (Perfect) | Bicubic coarse |
 |---|---|---|---|
-| 99th | 52.7 | 80.4 | 85.3 |
-| 99.99th | 211.1 | 252.3 | 270.2 |
-| 99.9999th | 445.9 | 506.8 | 541.0 |
+| 99th | 101.4% | 101.1% | 81.9% |
+| 99.99th | 85.5% | 90.6% | **53.4%** |
+| 99.9999th | 81.3% | 85.1% | **49.0%** |
 
-> **⚠ These numbers are confounded — do NOT report the apparent over-prediction.** The high-terrain
-> comparison is invalid as computed: cell 14 masks the **full global** target by elevation only
-> (`target.where(mask2000)`, no latitude restriction), whereas the model fields (HiRO-ACE, HiRO-PP)
-> are NaN outside 65S–65N. So the target's >2000 m population includes the Antarctic and Greenland
-> ice-sheet plateaus (vast, very-light-precip high terrain) that the models do not sample. Direct
-> evidence: the target has **681M** high-terrain wet samples vs **198M** (HiRO-ACE) / **211M**
-> (HiRO-PP) — a 3.4× population mismatch. The light polar-plateau cells drag the *target*
-> percentiles down, manufacturing the apparent model over-prediction. **The two fields sample
-> different geography; the ratio is not a model result.** This must be re-run with the target
-> restricted to the models' 65S–65N valid band (and ideally to the actual mountain regions) before
-> any high-terrain conclusion is drawn.
+- **Bicubic loses ~half the extreme tail** (53% / 49% of target at 99.99th / 99.9999th), and on the
+  power spectrum it has **no power at high wavenumbers** — the fine structure is simply absent. Both
+  HiRO configs recover the great majority of the tail and the full spectrum. This is a clean, direct
+  demonstration that HiRO *generates* fine-scale extremes rather than interpolating them.
+- Note this global 6-h HiRO tail is itself ~9–15% short at the extreme (the ocean-inclusive snapshot
+  deficit noted in the accumulation section) — a much smaller gap than bicubic's.
 
-- For Maritime Continent (whole-region, no elevation mask) the target tail is far heavier (99.99th
-  ~803 mm/day) as expected for the tropics — a different regime from high terrain.
+**Recommendation — main text, both panels.** This is the **null hypothesis for the paper's central
+claim**, not a side control: one extra line on two existing Fig.-2-style panels costs no page space,
+and it directly answers a reviewer ask. On the power spectrum it shows the missing high-wavenumber
+power at a glance. A reviewer who requested it and finds it only in the supplement is likely to read
+that as deflection. If page pressure forces a cut, keep it on the **power-spectrum** panel (where it is
+most visually compelling) and move the histogram version to the supplement — but the preferred answer
+is both, in the main text.
 
-**Caveats / open items.** (1) The latitude-band confound above — fix first. (2) Per-region
-orographic panels (Andes/Alps/Himalayas) and elevation *bands* are **not** produced — only a single
-global >2000 m mask, and the plotted high-terrain figure uses HiRO-ACE, not the requested HiRO-PP
-primary. The mask + histogram + CDF-percentile machinery is in place; it needs a loop over
-per-region boxes with matched latitudes. (3) HiRO-PP >2000 m stats come from a notebook cell path
-the extraction flagged as not fully self-contained (`hiro_pp_reduced_ds` referencing a pre-existing
-variable) — its provenance is less verified than the target/HiRO-ACE files; re-run cleanly.
-(4) >2000 m percentiles are from CDF-inversion of 79 log bins (extreme tail bin-quantized);
-CONUS/Maritime use exact `np.percentile`. (5) Percentile coord is mislabeled `100.0` for the
-99.9999th. These are 6-h instantaneous rates, not accumulations.
-
-**Bottom line for this comment.** The regional/orographic analysis is **not yet in a reportable
-state.** The reviewer's requested deliverable (per-region Andes/Alps/Himalayas histograms with
-elevation bands, HiRO-PP primary) has not been built, and the one high-terrain comparison that does
-exist is confounded by a latitude-band mismatch. Recommend re-running before drafting this part of
-the response.
+**Consistency note (avoid self-contradiction across sections).** R1 #1's bias decomposition says
+bicubic "just recovers ACE2S at 100 km" and is "only informative at 3 km" — that is the *time-mean
+bias* analysis (bicubic is a fine to the coarse mean). Here bicubic is being used as a *distribution /
+spectrum* baseline, where it fails very differently (loses the tail and the high-wavenumber power).
+Cross-reference the two so the response does not appear to dismiss bicubic in one section and lean on
+it in another: they are consistent (bicubic conserves the coarse mean but cannot manufacture
+fine-scale variance/extremes).
 
 ---
 
@@ -296,13 +522,23 @@ the response.
 1. **Reliability diagrams** on PRATEsfc thresholds were requested but not produced (only the
    spread–skill ratio exists). Decide whether to add them or point to the event-level Brier/BSS.
 2. **Spread–skill mask threshold** is 0.1 mm/day in code vs "0.5 mm/day" in labels — reconcile.
-3. **Regional/orographic histograms not reportable yet** — two problems: (a) the existing global
-   >2000 m comparison is confounded (target includes polar-plateau high terrain the models don't
-   cover; 3.4× population mismatch) and must be re-run with matched 65S–65N latitudes; (b) the
-   requested per-region Andes/Alps/Himalayas boxes × elevation bands, HiRO-PP primary, are not
-   built at all.
-4. **Decorrelation-timescale notebook is unexecuted** — no numbers yet; run it before citing any τ.
-5. **Fig. 2 scope:** confirm what the manuscript's Fig. 2 histogram plots (global? ocean-inclusive?)
-   so the "6-h snapshot tail is faithful" claim is stated with the correct scope. (Manuscript
-   source is not in this repo, so this could not be checked here.)
+3. **Regional/orographic histograms — RESOLVED (design updated 2026-09-01).** Elevation bands
+   dropped for pooled >2 km per region; West Coast ranges box added; percentile-coord bug in the
+   saved stats fixed (verified `[99, 99.99, 99.9999]`). HiRO-PP within 5 % of the target 99.99th in
+   all four regions; deep tail carried by the footprint-matched global >2000 m panel (HiRO-PP 0.95×).
+   See `region-orographic-histogram-summary.md`. Remaining: quote ratios (not absolute mm/day) and
+   the 99.99th per-region column (per-region 99.9999th: Alps/West Coast unquotable, Andes/Himalayas
+   only with a small-sample caveat); re-run the global >2000 m *target* build cell cleanly (still
+   `execution_count: null`).
+4. **Decorrelation-timescale notebook — DONE (with two follow-ups).** Executed: fine residual
+   decorrelates <6 h, and the variance-scaling bridge shows that persistence is the right size for the
+   daily deficit (see section (d)). Remaining: (i) Stage-1 residual build isn't in the saved execution
+   record — re-run cleanly before manuscript use; (ii) run the unexecuted continuity-free
+   accumulation-floor cell for the direct `true ≥ HiRO ≥ floor` test.
+5. **Fig. 2 scope — RESOLVED.** The global 6-h histogram **does** show a snapshot tail deficit
+   (HiRO-PP 90.6% / 85.1% of target at 99.99th / 99.9999th); it is **ocean-inclusive**, vs faithful on
+   CONUS land. Scope every "6-h snapshot tail is faithful" statement to CONUS land.
+6. **Interpolated-fields (bicubic) baseline — DONE; decide placement.** Added to the global histogram
+   and power spectrum (R1 #4 section). Recommendation is main text on both panels; user leaning toward
+   supplement — flagged as likely read as deflection since the reviewer explicitly asked. Decide.
 

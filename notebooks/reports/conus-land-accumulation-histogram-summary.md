@@ -5,7 +5,7 @@ _Generated: 2026-08-28 04:54 (from source notebook run / last edit)_
 **For:** the agent drafting the reviewer response on extreme accumulation / flood relevance.
 **Source notebook:** `notebooks/2026-08-26-conus-accumulation-hist.ipynb`
 **Saved results:** `scratch/daily_precip_hist.nc`, `scratch/6h_precip_hist.nc`, `scratch/conus_2023_prate_percentiles.nc`,
-`scratch/conus_2023_exceedance_ratio.png`
+`scratch/conus_2023_exceedance_ratio.png`, `scratch/conus_2023_density_ratio.png`
 **Companion (mechanism follow-up):** `notebooks/2026-08-28-xshield-decorrelation-timescale.ipynb`
 
 ## What this is
@@ -31,7 +31,8 @@ the flood-relevant framing.
 | 99.999th | 212.9 | 200.5 | 0.94 |
 | 99.9999th | 296.8 | 248.9 | **0.84** |
 
-Exceedance-frequency ratio (HiRO PP / target) vs threshold:
+**Cumulative exceedance-frequency ratio** (HiRO PP / target) vs threshold — total cell-days **at or
+above** T:
 
 | mm/day | in/day | ratio |
 |---|---|---|
@@ -49,6 +50,31 @@ Exceedance-frequency ratio (HiRO PP / target) vs threshold:
   250 mm/day = 0.010%.
 - Deepest points (≥250 mm/day) are Poisson-limited (single-digit member counts); quote with
   uncertainty, not two clean sig figs.
+
+**Per-intensity frequency ratio** (HiRO PP / target) — counts **in** a 25 mm/day band, i.e. "can HiRO
+produce events of *this* intensity, and at what relative rate?" (`scratch/conus_2023_density_ratio.png`).
+This is the **differential** quantity; it is distinct from the cumulative table above (which integrates
+the whole deficient tail beyond T) and reads *less severe* at a given intensity — the two diverge by
+~2× in the tail. Use this framing for "can it generate these events", the cumulative one for "how many
+total exceedances are missing".
+
+| band (mm/day) | in/day | ratio | pooled 12-member count |
+|---|---|---|---|
+| ≤150 | ≤5.4 | 1.00–1.02 | ≥2.6e5 |
+| 150–175 | 6.4 | 0.94 | 91,783 |
+| 175–200 | 7.4 | 0.77 | 26,694 |
+| 200–225 | 8.4 | 0.73 | 7,208 |
+| 225–250 | 9.4 | 0.66 | 2,117 |
+| 250–275 | 10.3 | 0.48 | 733 |
+| 275–300 | 11.3 | 0.16 | 159 |
+| 300–325 | 12.3 | **0.09** | 40 |
+| 325–350 | 13.3 | **0.05** | 9 |
+
+- Read as: HiRO reproduces the per-intensity frequency essentially perfectly up to ~6 in/day, holds at
+  **65–95%** through ~9 in/day, then falls off a cliff — **~half** by 10 in/day and an **order of
+  magnitude** by 12 in/day.
+- The ≥300 mm/day bands (pooled counts 40, 9) are Poisson-limited; quote as "≤0.1 / order-of-magnitude",
+  not the precise digit.
 
 ## 6-h snapshot (land only)
 
