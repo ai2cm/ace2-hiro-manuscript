@@ -1,4 +1,8 @@
 notebooks/results_downloads
+# Curated Zenodo archive: data-only, regenerated per machine and uploaded to GCS/Zenodo
+# separately (MANIFEST.md ships with it as the README). All generating notebooks live in
+# notebooks/ and are tracked there.
+notebooks/zenodo_intermediates/
 **/.ipynb_checkpoints/
 __pycache__/
 scratch/

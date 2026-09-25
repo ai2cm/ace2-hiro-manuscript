@@ -1,17 +1,17 @@
 """Plotting utilities for Cartopy maps and figure formatting."""
 
-from typing import Optional, Tuple
-
-import cartopy.crs as ccrs
 import cartopy.feature as cfeature
-import matplotlib.pyplot as plt
-import numpy as np
 
 
 def plot_cartopy_panel(
-    da, ax, title, left_labels=True, 
-    bottom_labels=True, lower_threshold=None, y_val=1.05, 
-    **plot_kwargs
+    da,
+    ax,
+    title,
+    left_labels=True,
+    bottom_labels=True,
+    lower_threshold=None,
+    y_val=1.05,
+    **plot_kwargs,
 ):
     """
     Plot a DataArray on a Cartopy map with coastlines and gridlines.
@@ -32,16 +32,13 @@ def plot_cartopy_panel(
     if lower_threshold is not None:
         da = da.where(da >= lower_threshold)
 
-    res = da.plot(
-        ax=ax,
-        **plot_kwargs
-    )
+    res = da.plot(ax=ax, **plot_kwargs)
 
     ax.coastlines(lw=0.5, zorder=0)
     ax.add_feature(cfeature.COASTLINE, linewidth=0.5)
     ax.add_feature(cfeature.LAND, alpha=0.6)
     ax.add_feature(cfeature.OCEAN, alpha=0.6)
-    ax.set_title(title, va="center", y=y_val, pad=10)
+    ax.set_title(title, va="center", y=y_val, pad=10, size=16)
 
     gl = ax.gridlines(
         draw_labels=True, dms=True, x_inline=False, y_inline=False, alpha=0.3
