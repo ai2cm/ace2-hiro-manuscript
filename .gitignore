@@ -1,3 +1,8 @@
 notebooks/results_downloads
+# Curated Zenodo archive: data ignored (uploaded to GCS/Zenodo separately), MANIFEST tracked as README
+notebooks/zenodo_intermediates/*
+!notebooks/zenodo_intermediates/MANIFEST.md
 **/.ipynb_checkpoints/
 __pycache__/
+notebooks/scratch/
+.vscode/
